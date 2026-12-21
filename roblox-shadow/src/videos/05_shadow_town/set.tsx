@@ -1,17 +1,16 @@
-// 06 roblox suburb: same scene as 05 (mom + kid meet dad) in the new Roblox-style neighbourhood kit (engine/kits/suburb).
+// TEMPLATE set: pick kits (engine/kits/*) + story props. Rendered before (SetBefore) and after (SetAfter) the characters.
 import React from 'react';
 import * as THREE from 'three';
 import type {Tod} from '../../engine/look/look';
-import {useMats, type Mats} from '../../engine/kits/grocery/store';
-import {Suburb, RCar} from '../../engine/kits/suburb/suburb';
-import {Roblox} from '../../engine/chars/roblox';
-import {ROBLOX, type Stage} from './stage';
+import {useMats, Set, type Mats} from '../../engine/kits/grocery/store';
+import {Town, StreetClock} from '../../engine/kits/downtown/town';
+import {Car} from '../../engine/kits/downtown/street';
+import type {Stage} from './stage';
 export const AUDIO: {voice: string | null; bed: string | null} = {voice: 'shadow/voice.mp3', bed: null};
-import {MOUTH} from './mouth';
 export const useSetData = () => useMats();
 type P = {d: Mats; f: number; st: Stage; cam: THREE.Vector3; vel: (THREE.Vector3 | null)[]; tod: Tod};
-export const SetBefore: React.FC<P> = () => (<>
-  <Suburb />
-  <RCar p={[13.5, 0, 9.45]} ry={Math.PI} col="#d23b32" /><RCar p={[-14.5, 0, 9.45]} ry={Math.PI} col="#2f6fc0" /><RCar p={[-2, 0, 15.55]} ry={0} col="#f1f1ee" />
+export const SetBefore: React.FC<P> = ({d, f, st, tod}) => (<>
+  <Set m={d} f={f} /><Town tod={tod} /><StreetClock hours={st.clock} />
+  {st.cars.map((c, i) => <Car key={i} c={c} />)}
 </>);
-export const SetAfter: React.FC<P> = ({f}) => (<>{ROBLOX(f).map((c) => <Roblox key={c.who} c={c.who==='kid' ? {...c, talk: MOUTH[Math.min(599,Math.round(f))] ?? 0} : c} />)}</>);
+export const SetAfter: React.FC<P> = () => null;

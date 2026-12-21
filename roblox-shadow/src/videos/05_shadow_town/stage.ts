@@ -1,31 +1,30 @@
-// 05 roblox test staging: mom + kid walk in from the left (street side of the sidewalk), dad from the right (shop side);
-// they spot each other, wave, pass, the kid looks back and waves again. Roblox characters live in ROBLOX(f) (engine/chars/roblox).
+// 06 fake line: shopkeeper (goldman, only talker) hires a line; it becomes real. 32 shots / 20 s.
 import {TOTAL, shotAt, type V3} from '../../engine/core/clock';
-import {PersonP} from '../../engine/chars/rig';
+import {autoGaze} from '../../engine/core/staging';
+import type {PersonP, ActName} from '../../engine/chars/rig';
 import type {CarP, MeterP, Things} from '../../engine/kits/downtown/street';
 import type {CartP} from '../../engine/kits/grocery/store';
-import type {RobloxP} from '../../engine/chars/roblox';
 export {TOTAL, shotAt};
 export type Stage = {people: PersonP[]; carts: CartP[]; extra: string[]; cars: CarP[]; meters: MeterP[]; things: Things; clock: number; nStoryCars: number};
+const SPOT: [number, number][] = [[-1.5,7.2],[-0.5,7.2],[0.5,7.2],[1.5,7.2],[2.5,7.2],[3.5,7.2],[-1.0,6.3],[0.0,6.3],[1.0,6.3],[2.0,6.3],[3.0,6.3],[4.0,6.3]];
+const CAST = ['youngman','woman','grandma','youngwoman','man','shopper','shopper2','kid','magee','preacher','rancher','cop'] as const;
+const GACT: ActName[] = ['present','point','present','proud','point','present','proud','shrug','slump','shrug','think','point','eureka','present','point','think','eureka','present','point','cheer','present','cheer','point','proud','cheer','present','proud','cheer','proud','eureka','cheer','present'];
+const GEXPR = ['proud','smug','proud','grin','smug','proud','grin','tired','sad','tired','worried','surprised','grin','proud','smug','worried','grin','happy','proud','grin','happy','grin','proud','grin','happy','grin','proud','grin','proud','shock','grin','proud'] as const;
+const OACT: ActName[] = ['idle','bounce','cross','wave','think','idle','bounce','cheer'];
 export function stage(f: number): Stage {
-  const K: CarP[] = [{p: [12.5, 0, 9.45], ry: Math.PI, col: '#2f4f6a'}, {p: [-13.5, 0, 9.45], ry: Math.PI, col: '#a8443a'}, {p: [-3, 0, 16.95], ry: 0, col: '#d8b45a'}];
-  return {people: [], carts: [], extra: [], cars: K, meters: [], things: {}, clock: 9 + f / 30 / 120, nStoryCars: K.length};
+  const s = shotAt(f), i = parseInt(s.name.slice(1), 10), lf = s.lf, P: PersonP[] = [];
+  const cars: CarP[] = [{p: [6.75, 0, 9.45], ry: Math.PI, col: '#2f4f6a'}, {p: [-6.75, 0, 9.45], ry: Math.PI, col: '#a8443a'}];
+  const n = i < 10 ? 3 : i < 14 ? 5 : i < 18 ? 6 : i < 20 ? 8 : i < 23 ? 10 : 12;
+  const gx = i === 31 ? -2.5 : -2.6 + (i % 3) * 0.2;
+  P.push({who: 'goldman', p: [gx, 0, 8.4], act: GACT[i], expr: GEXPR[i] as any, talk: true, gaze: 'cam', lf});
+  for (let k = 0; k < n; k++) {
+    const [x, z] = SPOT[k];
+    const excited = i >= 18;
+    const act: ActName = excited ? (k % 3 === 0 ? 'cheer' : 'bounce') : i >= 7 && i < 10 ? (k === 0 ? 'tired' : 'cross') : OACT[(k + i) % OACT.length];
+    const expr = excited ? 'happy' : i >= 7 && i < 10 ? 'tired' : i >= 10 && i < 14 ? 'surprised' : k % 2 ? 'happy' : 'smug';
+    P.push({who: CAST[k], p: [x, 0, z], act, expr: expr as any, lf: lf + k * 3, seed: k * 7 + 1});
+  }
+  autoGaze(P, []);
+  const clock = i < 20 ? 9 + i * 0.1 : 12;
+  return {people: P, carts: [], extra: [], cars, meters: [], things: {}, clock, nStoryCars: cars.length};
 }
-// ---- walking: piecewise speed (m/s) -> distance; steps = distance / step length
-const sm = (a: number, b: number, t: number) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
-const dist = (t: number, v1: number, v2: number) => {   // fast until 3 s, slower while greeting 3..7 s, fast again
-  let d = 0; const dt = 1 / 60; for (let s = 0; s < t; s += dt) { const k = sm(2.6, 3.4, s) - sm(6.6, 7.4, s); d += (v1 * (1 - k) + v2 * k) * dt; } return d; };
-const Z_MOM = 6.95, Z_KID = 7.85, Z_DAD = 5.6;
-// metres per step: must equal the foot travel the Roblox IK walk uses (v3), otherwise the planted feet skate
-const STEP = {mom: 0.5, kid: 0.5, dad: 0.56};
-export const LEFT0 = -5.6, RIGHT0 = 6.2;
-export function ROBLOX(f: number): RobloxP[] {
-  const t=f/30; const walk=Math.min(t,8)*1.0;
-  const scared=t>14.4;
-  const turn=sm(16.6,17.6,t); // hero turns back at the twist
-  return [
-    {who:'kid', p:[-2+walk*0.35,0,7.6], ry:Math.PI/2-turn*Math.PI*0.45, walk:walk/0.5, stepLen:0.5, stride:t<8?1:0, expr:scared?'scared':'worried', t, blink:true},
-    {who:'mom', p:[-3.2+walk*0.35,0,6.8], ry:Math.PI/2-turn*Math.PI*0.35, walk:walk/0.5, stepLen:0.5, stride:t<8?1:0, expr:scared?'scared':'smile', t, blink:true},
-  ];
-}
-export const GAP = (f: number) => { const r = ROBLOX(f); return 5 - r[0].p[0]; };
