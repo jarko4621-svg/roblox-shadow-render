@@ -1,0 +1,44 @@
+name: yawn-blender-test
+on:
+  workflow_dispatch:
+    inputs:
+      dataset_url:
+        description: "URL"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        frame: [0, 45, 90, 135, 180, 225, 270, 315, 360, 405]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stiahni dataset a Blender
+        env:
+          DATASET_URL: ${{ inputs.dataset_url }}
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 unzip
+          curl -L -o dataset.zip "$DATASET_URL"
+          mkdir -p input && unzip -o -q dataset.zip -d input
+          find input -name "kitchen.blend" -exec cp {} ./kitchen.blend \;
+          wget -q "https://download.blender.org/release/Blender5.2/blender-5.2.2-linux-x64.tar.xz"
+          tar xf blender-5.2.2-linux-x64.tar.xz && mv blender-5.2.2-linux-x64 blender
+      - name: Render
+        run: |
+          mkdir -p out
+          START=$(date +%s)
+          ./blender/blender -b kitchen.blend -P yawn-test/yawn_anim.py -- --out out --frames ${{ matrix.frame }} --width 1080 --samples 32 --device CPU
+          END=$(date +%s)
+          echo "FRAME ${{ matrix.frame }} SECONDS $((END-START))" | tee out/timing-${{ matrix.frame }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yawn-frame-${{ matrix.frame }}
+          path: out/
+          retention-days: 3
