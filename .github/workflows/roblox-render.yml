@@ -95,4 +95,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f output/roblox-shadow-20s.mp4
           git commit -m "Rendered roblox-shadow-20s.mp4" || echo "nothing to commit"
-          git push origin HEAD:roblox-render
+          git push --force origin HEAD:roblox-render
